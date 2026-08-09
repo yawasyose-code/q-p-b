@@ -1,98 +1,131 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# ¿Qué prefieres? — Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST del juego "¿Qué prefieres?" (This or That). Servicio **NestJS** que sirve preguntas, registra votos y devuelve el historial por jugador. Usa **Supabase** (PostgreSQL) como base de datos y autentica jugadores de forma anónima mediante el header `x-user-id`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+El frontend que consume esta API vive en `../frontend` (repositorio separado).
 
-## Description
+## Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **NestJS 11** (TypeScript)
+- **Supabase PostgREST** (`@supabase/supabase-js`) — base de datos
+- **class-validator** / **class-transformer** — validación de DTOs (`ValidationPipe`)
+- **helmet** — headers de seguridad
+- **@nestjs/throttler** — rate-limit en votos
+- **@nestjs/config** — variables de entorno validadas
 
-## Project setup
+## Requisitos
+
+- Node.js 20+
+- Proyecto Supabase con el esquema aplicado (ver `db/`)
+
+## Setup local
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+Crea `.env` a partir de `.env.example`:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key
+PORT=3000
+CORS_ORIGINS=http://localhost:5173   # separados por coma; vacío = permitir todos
 ```
 
-## Run tests
+Inicia:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+La API queda en http://localhost:3000/api/v1.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Base de datos
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+El esquema y los datos están versionados en `db/`:
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+- `db/migrations/` — migraciones SQL en orden (`00001_`, `00002_`…)
+- `db/scripts/` — scripts de creación y seed
+- `db/seed/questions.sql` — preguntas de ejemplo
+
+Aplícalos en tu proyecto Supabase (SQL Editor o CLI) antes de arrancar.
+
+## Autenticación anónima
+
+Toda petición debe enviar el header:
+
+```
+x-user-id: <uuid>
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Identifica al jugador anónimo (lo genera y persiste el frontend). Si falta o no es un UUID válido → `400`. Los votos e historial se asocian a ese id.
 
-## Resources
+## Endpoints
 
-Check out a few resources that may come in handy when working with NestJS:
+Prefijo global: `/api/v1`
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/questions/random` | Pregunta activa aleatoria |
+| `GET` | `/questions/:id` | Pregunta por id con su resultado |
+| `POST` | `/questions/:id/vote` | Registra un voto. Body: `{ "choice": "A" \| "B" }` |
+| `GET` | `/users/me/history` | Historial de votos del `x-user-id` |
 
-## Support
+### Respuesta de pregunta
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```json
+{
+  "id": "uuid",
+  "option_a": "texto",
+  "option_b": "texto",
+  "image_url_a": null,
+  "image_url_b": null,
+  "votes_a": 12,
+  "votes_b": 8,
+  "total_votes": 20,
+  "user_choice": "A",
+  "percentage_a": 60,
+  "percentage_b": 40
+}
+```
 
-## Stay in touch
+Nota: los porcentajes pueden no sumar 100 por redondeo.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### Historial
 
-## License
+`GET /users/me/history` devuelve un array, cada elemento es la pregunta completa más `question_id` y `created_at`.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Errores
+
+Formato uniforme:
+
+```json
+{
+  "statusCode": 400,
+  "message": "cadena o array",
+  "error": "Bad Request",
+  "timestamp": "2026-08-08T00:00:00.000Z"
+}
+```
+
+Casos relevantes: `choice` inválido → `400`; votar dos veces la misma pregunta → `409`; falta `x-user-id` → `400`.
+
+## Scripts
+
+| Script | Descripción |
+|---|---|
+| `npm run start:dev` | Modo watch |
+| `npm run build` | Compilar a `dist/` |
+| `npm run start:prod` | `node dist/main` |
+| `npm run start` | `nest start` |
+| `npm run lint` | ESLint (autofix) |
+| `npm run test` | Tests unitarios (Jest) |
+| `npm run test:e2e` | Tests e2e |
+| `npm run format` | Prettier |
+
+## Deploy
+
+1. Definir `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PORT` y `CORS_ORIGINS` (incluir el dominio del frontend) en el hosting.
+2. `npm run build` y arrancar `npm run start:prod`, o el equivalente del proveedor (Render, Railway, Vercel…).
+3. Asegurarse de que el frontend apunte a esta API mediante `VITE_API_BASE`.
