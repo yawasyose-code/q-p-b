@@ -1,0 +1,39 @@
+-- Migración inicial: tabla de preguntas y votos para "¿Qué prefieres?"
+
+create table public.questions (
+  id uuid primary key default gen_random_uuid(),
+  option_a text not null constraint questions_option_a_length check (char_length(option_a) between 1 and 200),
+  option_b text not null constraint questions_option_b_length check (char_length(option_b) between 1 and 200),
+  votes_a integer not null default 0 constraint questions_votes_a_nonneg check (votes_a >= 0),
+  votes_b integer not null default 0 constraint questions_votes_b_nonneg check (votes_b >= 0),
+  total_votes integer not null default 0 constraint questions_total_nonneg check (total_votes >= 0),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+comment on table public.questions is 'Preguntas del formato "¿Qué prefieres?" con dos opciones';
+
+create table public.votes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  question_id uuid not null references public.questions (id) on delete cascade,
+  choice text not null constraint votes_choice_check check (choice in ('A', 'B')),
+  created_at timestamptz not null default now(),
+  constraint votes_user_question_unique unique (user_id, question_id)
+);
+
+comment on table public.votes is 'Votos anónimos de usuarios sobre preguntas. Un usuario no puede votar dos veces la misma pregunta.';
+
+create index questions_active_idx on public.questions (is_active, created_at desc);
+create index votes_question_id_idx on public.votes (question_id);
+create index votes_user_id_idx on public.votes (user_id);
+
+alter table public.questions enable row level security;
+alter table public.votes enable row level security;
+
+create policy "questions_public_read" on public.questions
+  for select
+  using (true);
+
+-- votes permanece sin políticas: solo el backend (service_role) inserta/lee
+-- para impedir manipulación directa desde el cliente.
